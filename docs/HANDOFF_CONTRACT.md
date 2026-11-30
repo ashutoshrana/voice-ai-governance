@@ -67,3 +67,16 @@ without declaring success. The repository's dependency lower bound is not eviden
 that every later beta SDK version has been tested. No native SDK version or live
 telephony deployment was tested by this demo, so no executable native recipe or
 cross-version support claim is provided.
+
+## Twilio ConversationRelay boundary
+
+Run `python -m pytest tests/test_twilio_handoff_contract.py -q` for an offline
+check that normal and missing-session end messages use a JSON string for
+`handoffData`. An end message returns control to Twilio for the host's
+`<Connect>` action callback; it does not itself route a live call or establish
+a human connection. Only a separately verified connection outcome should make
+the host mark the handoff transferred.
+[Twilio's end-message contract](https://www.twilio.com/docs/voice/conversationrelay/websocket-messages#end-session-message)
+and [reconnection guidance](https://www.twilio.com/docs/voice/conversationrelay/best-practices#handling-connection-drops)
+describe separate provider boundaries. These tests do not implement a callback,
+authenticate a provider event, or verify a live call or reconnection.

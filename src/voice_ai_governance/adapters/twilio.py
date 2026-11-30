@@ -21,7 +21,8 @@ class TwilioWarmTransferAdapter:
     Twilio ConversationRelay warm transfer adapter.
 
     Converts WarmTransferStateManager payloads to Twilio-compatible
-    WebSocket end-session messages with handoffData for Flex TaskRouter.
+    WebSocket end-session messages with JSON-encoded handoffData.
+    The host handles the action callback and any subsequent Flex routing.
 
     The handoffData contains summary, sentiment, reason, and all
     collected entities (PII-scrubbed) so the receiving Flex agent
@@ -38,20 +39,8 @@ class TwilioWarmTransferAdapter:
         message = adapter.build_end_session_message(session_id=session_id)
         await websocket.send_text(json.dumps(message))
 
-    Produces:
-        {
-          "type": "end",
-          "handoffData": {
-            "reasonCode": "warm_transfer",
-            "reason": "Caller requested agent | low confidence: 0.42",
-            "conversationSummary": "...",
-            "intent": "billing_inquiry",
-            "sentiment": "neutral",
-            "entities": {"account_number": "[ACCOUNT_REDACTED]"},
-            "consentObtained": true,
-            "complianceFlags": []
-          }
-        }
+    The "handoffData" field is a JSON string carrying the encoded context.
+    An end message is not confirmation that a human has connected.
     """
 
     def __init__(
@@ -76,7 +65,8 @@ class TwilioWarmTransferAdapter:
         Build a Twilio ConversationRelay WebSocket end-session message.
 
         The returned dict should be JSON-serialized and sent over the
-        ConversationRelay WebSocket to trigger warm transfer.
+        ConversationRelay WebSocket to return control to Twilio. Building
+        or submitting it does not confirm a human connection.
         """
         payload = self.state_manager.build_handoff_payload(
             session_id=session_id,
@@ -85,7 +75,7 @@ class TwilioWarmTransferAdapter:
         )
 
         if not payload:
-            return {"type": "end", "handoffData": {"reasonCode": self.default_reason_code}}
+            return {"type": "end", "handoffData": json.dumps({"reasonCode": self.default_reason_code})}
 
         task_attributes = payload.to_twilio_task_attributes()
 
