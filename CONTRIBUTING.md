@@ -34,6 +34,9 @@ pip install -e ".[dev]"
 pytest tests/ -v
 ```
 
+Use a Python 3.10+ virtual environment and install for that interpreter (for example, `python -m pip install -e '.[dev]'`). A universal project lock may reject the full package Python range because optional SDKs require newer Python than the dependency-free core. Use the documented Python floor when installing each optional SDK.
+
+
 The `[dev]` extra installs patched `pytest>=9.0.3`, `pytest-asyncio`, and `pytest-cov`, plus Redis support.
 Platform dependencies (Pipecat, Twilio, LiveKit, Redis) use lazy imports
 and are not required for the core test suite.
