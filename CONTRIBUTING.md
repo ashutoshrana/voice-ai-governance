@@ -18,9 +18,7 @@ HIPAA, FERPA, and EU AI Act requirements for Pipecat, Twilio, and LiveKit.
 
 ## 1. Development setup
 
-Use Python 3.10 or newer for the `[dev]` extra and pytest suite. The base library
-still supports Python 3.9; its CI lane installs the base wheel without development
-dependencies and checks core behavior plus package compilation.
+Use Python 3.11 or newer. Python 3.9 and 3.10 are end of life and are not supported.
 
 ```bash
 git clone https://github.com/ashutoshrana/voice-ai-governance.git
@@ -34,7 +32,7 @@ pip install -e ".[dev]"
 pytest tests/ -v
 ```
 
-Use a Python 3.10+ virtual environment and install for that interpreter (for example, `python -m pip install -e '.[dev]'`). A universal project lock may reject the full package Python range because optional SDKs require newer Python than the dependency-free core. Use the documented Python floor when installing each optional SDK.
+Use a Python 3.11+ virtual environment and install for that interpreter (for example, `python -m pip install -e '.[dev]'`). A universal project lock may reject the full package Python range because optional SDKs require newer Python than the dependency-free core. Use the documented Python floor when installing each optional SDK.
 
 
 The `[dev]` extra installs patched `pytest>=9.0.3`, `pytest-asyncio`, and `pytest-cov`, plus Redis support.
@@ -143,6 +141,7 @@ class CCPAOptOutPolicy(VoicePolicy):
 - [ ] Tests use duck-typed stubs (no optional SDK imports in tests)
 - [ ] Regulation citation present in docstring (TCPA § / HIPAA § / FERPA §)
 - [ ] CHANGELOG.md updated under `## [Unreleased]`
+- [ ] README regulation and platform rows still match `pyproject.toml` and the source tree
 - [ ] ECOSYSTEM.md updated for new adapter
 
 ## Out of scope

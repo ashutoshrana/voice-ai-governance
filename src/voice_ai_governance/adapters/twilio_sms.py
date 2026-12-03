@@ -15,12 +15,14 @@ from typing import Any, Dict, List, Optional
 from voice_ai_governance.pii import PIIScrubber
 from voice_ai_governance.sms import (
     A2PCampaignConfig,
-    ConsentType,
+    A2PCampaignType,
+    MessageCategory,
     OmnichannelConsentStore,
     OptOutHandler,
     SMSComplianceResult,
-    SMSConsentRecord,
     TCPAPolicy,
+    contains_standard_opt_out_keyword,
+    one_way_revocation_ready,
 )
 
 __all__ = [
@@ -113,16 +115,25 @@ class TwilioSMSAdapter:
         self.scrub_phi = scrub_phi
         self.messaging_service_sid = messaging_service_sid
         self._pii_scrubber = PIIScrubber()
-        self._opt_out_handler = OptOutHandler()
 
     def process_inbound(self, from_number: str, body: str) -> SMSComplianceResult:
         """Process an inbound SMS — detect opt-out/help before routing to AI agent."""
-        result = self._opt_out_handler.process(body, phone=from_number)
+        category = _campaign_message_category(self.campaign_config)
+        handler = OptOutHandler(
+            exclusive_methods=(
+                self.campaign_config.exclusive_revocation_methods if self.campaign_config else ()
+            ),
+        )
+        result = handler.process(body, phone=from_number, category=category)
         if result.is_opt_out:
-            self.consent_store.record_opt_out(
+            revocation = self.consent_store.record_opt_out(
                 from_number,
                 campaign_id=self.campaign_config.campaign_id if self.campaign_config else None,
+                category=category,
+                keyword=body,
             )
+            result.revocation_honor_by = revocation.honor_by
+            result.revocation_scope = revocation.category or "legacy"
         return result
 
     def build_message(
@@ -132,15 +143,24 @@ class TwilioSMSAdapter:
         message_type: str = "transactional",
         recipient_hour: Optional[int] = None,
         campaign_id: Optional[str] = None,
+        informational_category: Optional[str] = None,
     ) -> TwilioSMSMessage:
         """Build a compliance-validated Twilio SMS message."""
         cid = campaign_id or (self.campaign_config.campaign_id if self.campaign_config else None)
         consent = self.consent_store.get_consent(to, campaign_id=cid)
+        blocked = self.consent_store.blocks_message(
+            to,
+            campaign_id=cid,
+            message_type=message_type,
+            informational_category=informational_category,
+        )
 
         compliance = self.tcpa_policy.check(
             message_type=message_type,
             recipient_hour=recipient_hour,
             consent=consent,
+            context={"informational_category": informational_category},
+            category_blocked=blocked,
         )
 
         if self.scrub_phi:
@@ -149,10 +169,12 @@ class TwilioSMSAdapter:
             scrub_result = self._pii_scrubber.scrub_text(body)
             body = scrub_result.scrubbed_text
 
-        # Always append opt-out footer for marketing messages
-        if message_type == "marketing" and self.campaign_config:
-            if self.campaign_config.opt_out_message not in body:
-                body = f"{body}\n{self.campaign_config.opt_out_message}"
+        body, footer_violations = _apply_outbound_revocation_footer(
+            body, self.campaign_config, message_type,
+        )
+        compliance.violations.extend(footer_violations)
+        if footer_violations:
+            compliance.passed = False
 
         return TwilioSMSMessage(
             to=to,
@@ -238,3 +260,52 @@ class PostCallSMSBuilder:
             body=body,
             compliance_passed=True,
         )
+
+
+def _campaign_message_category(
+    config: Optional[A2PCampaignConfig],
+) -> Optional[MessageCategory]:
+    """Map a campaign to an FCC revocation scope. Unknown and mixed stay legacy."""
+    if config is None or config.campaign_type == A2PCampaignType.MIXED:
+        return None
+    if config.campaign_type == A2PCampaignType.MARKETING:
+        return MessageCategory.MARKETING
+    return MessageCategory.INFORMATIONAL
+
+
+def _apply_outbound_revocation_footer(
+    body: str,
+    config: Optional[A2PCampaignConfig],
+    message_type: str,
+) -> tuple:
+    """Append revocation text that the campaign says each message must carry."""
+    violations: List[str] = []
+    if config is None:
+        return body, violations
+    if message_type == "marketing" and config.opt_out_message and config.opt_out_message not in body:
+        body = f"{body}\n{config.opt_out_message}"
+    methods = {getattr(item, "value", item) for item in (config.exclusive_revocation_methods or ())}
+    if "reply_text" in methods and not contains_standard_opt_out_keyword(body):
+        disclosure = config.revocation_disclosure or config.opt_out_message
+        if disclosure and contains_standard_opt_out_keyword(disclosure) and disclosure not in body:
+            body = f"{body}\n{disclosure}"
+        if not contains_standard_opt_out_keyword(body):
+            violations.append(
+                "A2P-REVOKE-03: Reply-text exclusive revocation must show at least "
+                "one standardized opt-out word"
+            )
+    if config.one_way_text:
+        if not one_way_revocation_ready(
+            config.replies_unavailable_disclosure,
+            config.alternative_opt_out,
+        ):
+            violations.append(
+                "A2P-ONEWAY-01: One-way texts must say replies are unavailable "
+                "and include an alternative revocation method"
+            )
+        else:
+            if config.replies_unavailable_disclosure not in body:
+                body = f"{body}\n{config.replies_unavailable_disclosure}"
+            if config.alternative_opt_out not in body:
+                body = f"{body}\n{config.alternative_opt_out}"
+    return body, violations

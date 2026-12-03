@@ -3,7 +3,7 @@
 **Compliance enforcement middleware for voice and SMS AI pipelines.**
 
 [![PyPI version](https://badge.fury.io/py/voice-ai-governance.svg)](https://badge.fury.io/py/voice-ai-governance)
-[![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Coverage](https://codecov.io/gh/ashutoshrana/voice-ai-governance/branch/main/graph/badge.svg)](https://codecov.io/gh/ashutoshrana/voice-ai-governance)
 [![CI](https://github.com/ashutoshrana/voice-ai-governance/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutoshrana/voice-ai-governance/actions/workflows/ci.yml)
@@ -40,7 +40,7 @@ Regex/key-based redaction can miss personal data outside its configured patterns
 - **Compliance enforcement** — HIPAA, FERPA, EU AI Act Articles 50(1)/14 runtime policy checking
 - **Redis-gated state** — atomic state management for concurrent telephony I/O (prevents race conditions)
 - **Twilio ConversationRelay** — native handoffData payload builder for Flex TaskRouter
-- **Pipecat adapter** — caller-wired frame helper; its legacy native installer is quarantined
+- **Pipecat adapter** — caller-wired frame and turn-text helper for Pipecat 1.x (`[pipecat]`)
 - **No required dependencies** — core library has zero required dependencies; Redis and Pipecat are optional
 
 ---
@@ -51,11 +51,7 @@ Regex/key-based redaction can miss personal data outside its configured patterns
 
 Installer examples keep the security-qualified package floor. If that release is not yet available on PyPI, use the reviewed checkout or wheel; do not drop the floor to make pip select an older distribution.
 
-Use a maintained Python 3.11+ runtime for production. Python 3.9/3.10 core compatibility remains available as legacy support; development and optional SDK floors are separate.
-
-The base runtime supports Python 3.9+. Development and tests (`[dev]`) require
-Python 3.10+ with patched `pytest>=9.0.3`. Python 3.9 CI runs an installed-wheel
-core API smoke and compile check without development dependencies.
+Python 3.11 or newer is required. Python 3.9 reached end of life on 31 October 2025 and Python 3.10 reached end of life on 1 October 2026. Development and tests (`[dev]`) use patched `pytest>=9.0.3`.
 
 ```bash
 pip install 'voice-ai-governance>=0.6.0'
@@ -71,13 +67,14 @@ The 2026-11-02 qualification resolves/audits minimum and current graphs on Pytho
 
 | Extra | Qualified dependency floor | Effective dependency Python floor |
 |---|---|---|
-| `redis` | redis 4.5.4 | project core 3.9; maintained 3.11+ recommended |
-| `livekit` | livekit-agents 1.8.7 `<2`, opentelemetry-api 1.45.1 | 3.10; SDK requires `<3.15` |
-| `amazon_connect` | boto3 1.34.63, urllib3 2.8.0 `<3` | 3.10 |
-| `all` | the three retained runtime installers above | 3.10; LiveKit requires `<3.15` |
-| `dev` | patched pytest 9.0.3, pytest-asyncio 1.3.0 and listed tools | 3.10 |
+| `redis` | redis 4.5.4 | project core 3.11 |
+| `livekit` | livekit-agents 1.8.7 `<2`, opentelemetry-api 1.45.1 | project 3.11; Agents 1.8.7 requires `>=3.10,<3.15`; Agents 1.9.1 requires `>=3.10,<3.16` |
+| `pipecat` | pipecat-ai 1.17.0 `<2`, Pillow 13 `<14` | project 3.11; Pipecat 1.17.0 metadata requires `>=3.11` |
+| `amazon_connect` | boto3 1.34.63, urllib3 2.8.0 `<3` | project 3.11 |
+| `all` | redis, livekit, and amazon_connect | project 3.11; LiveKit's own cap still applies |
+| `dev` | patched pytest 9.0.3, pytest-asyncio 1.3.0 and listed tools | project 3.11 |
 
-The old `pipecat` install extra is removed from metadata and `all`. Its legacy 0.x branch constrains Pillow below the patched 13.x floor, while older Pipecat releases also have a direct critical advisory. The helper API and source examples remain for caller-managed pipelines, but no Pipecat 1.x native installation/migration is claimed by this release. Do not treat pip's warning for an unknown legacy extra as a supported SDK install. Redis, LiveKit and boto3 floors also prevent the known affected minimum graphs; the core library still has no required dependencies. This dated qualification is not a promise for all historical or future dependency combinations.
+The `pipecat` extra was re-qualified on 3 December 2026 against pipecat-ai 1.17.0 with Pillow 13.0.0. `pip-audit` reported no known vulnerabilities for that graph. Pipecat 1.0 removed `TranscriptProcessor` and provider-specific contexts; the helper reads `TranscriptionFrame.text` and `UserTurnStoppedMessage.content` without importing Pipecat. `all` does not install Pipecat, because that extra pulls the native audio stack. Redis, LiveKit and boto3 floors also prevent the known affected minimum graphs; the core library still has no required dependencies. This dated qualification is not a promise for all historical or future dependency combinations. LiveKit Agents 2.0 is a pre-release and is outside the `<2` extra.
 
 ### Confidence-Gated Escalation
 
@@ -405,11 +402,15 @@ if result.is_opt_out:
 | 11 CCR §7221 | Detect ADMT opt-out requests and route for applicability/human review; scope and exceptions apply |
 | CCPA §1798.125 | Right to Non-Discrimination — service-level change on rights exercise prohibited |
 | TCPA 47 U.S.C. §227 | Quiet hours (8am–9pm), PEWC for AI marketing SMS, opt-out suppression |
+| FCC 26-67 / 47 CFR § 64.1200 | Seven standardized reply words, category-scoped revocation, exclusive methods, one-way disclosure, ten-business-day deadline. Effective 25 November 2026 |
 | Configurable consent policy | Per-campaign granularity; not the vacated FCC one-to-one consent rule |
-| CTIA Best Practices | STOP/HELP/UNSUBSCRIBE/CANCEL/END/QUIT keyword interception |
-| A2P 10DLC (TCR) | Campaign config validation, AI-generated disclosure, MIXED type throughput warnings |
+| CTIA Best Practices | STOP/STOPALL/HELP/UNSUBSCRIBE/CANCEL/END/QUIT keyword interception, plus FCC REVOKE and OPT OUT |
+| A2P 10DLC (TCR) | Campaign config validation, AI disclosure, privacy-policy and terms URLs for submissions after 30 June 2026 |
 | EU AI Act Article 50(1) | AI identity disclosure |
+| EU AI Act Article 50(2) and 50(4) | Optional machine-readable marking and audible synthetic-voice attestations. Annex III high-risk duties apply from 2 December 2027 |
 | EU AI Act Article 14 | Caller-attested override availability for configured high-risk use; not full human-oversight compliance |
+| Colorado SB26-189 | Caller-attested ADMT notice, 30-day adverse explanation, human review on request, and three-year retention for consequential decisions on or after 1 January 2027 |
+| Colorado HB26-1263 | Caller-attested conversational-AI disclosure cadence on and after 1 January 2027. Minor-safety operations are not scored |
 | EU AI Act Article 12 | Logging and monitoring |
 | OWASP ASI-02 | Tool misuse prevention via compliance-gated execution |
 | OWASP ASI-09 | Human-agent trust exploitation prevention |
@@ -420,10 +421,10 @@ if result.is_opt_out:
 
 | Platform | Adapter | Status |
 |---------|---------|--------|
-| Pipecat (pipecat-ai) | `PipecatGovernanceAdapter` | Caller-managed helper only; native install extra quarantined |
+| Pipecat 1.17+ `<2` | `PipecatGovernanceAdapter` | Frame/turn helper; install `[pipecat]`. Not a live-call qualification |
 | Twilio ConversationRelay | `TwilioWarmTransferAdapter` | ✅ Supported |
 | Twilio Programmable Messaging | `TwilioSMSAdapter`, `PostCallSMSBuilder` | ✅ Supported |
-| LiveKit Agents 1.8.7+ `<2` | `LiveKitWarmTransferAdapter` | Targeted context publication; native human transfer remains application-owned |
+| LiveKit Agents 1.8.7+ `<2`, including 1.9.1 | `LiveKitWarmTransferAdapter` | Targeted context publication; native human transfer remains application-owned |
 | Amazon Connect + Contact Lens | `AmazonConnectAdapter` | ✅ Supported |
 | Cisco Webex CC | Coming in v0.4 | 🔜 Planned |
 | NICE CXone | Coming in v0.4 | 🔜 Planned |

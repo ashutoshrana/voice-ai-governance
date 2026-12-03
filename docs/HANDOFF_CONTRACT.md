@@ -1,6 +1,6 @@
 # Handoff publication and connection contract
 
-Run from this checkout with Python 3.9+:
+Run from this checkout with Python 3.11+:
 
 ```sh
 python -m pip install -e '.[dev]'
