@@ -8,7 +8,9 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-- Require Python 3.11 or newer. Python 3.9 (end of life 31 October 2025) and Python 3.10 (end of life 1 October 2026) are no longer supported. The published version number is unchanged in this branch.
+## [0.7.0] — 2026-12-04
+
+- Require Python 3.11 or newer. Python 3.9 (end of life 31 October 2025) and Python 3.10 (end of life 1 October 2026) are no longer supported.
 - Honor FCC 26-67 reply-text revocation, effective 25 November 2026: the seven standardized words (including REVOKE and OPT OUT) plus the existing STOPALL keyword; marketing revocation across marketing messages; informational revocation scoped to the named category; exclusive revocation methods; one-way texts that state replies are unavailable and give an alternative; and a ten-business-day honoring deadline. Exact keyword matching does not classify other sentences.
 - Require http(s) privacy-policy and terms URLs on A2P 10DLC campaigns submitted after 30 June 2026. Set `campaign_submitted_on` on or before that date to keep a campaign outside the check.
 - Add caller-attested Colorado SB26-189 ADMT checks for consequential decisions on or after 1 January 2027, and HB26-1263 conversational-AI disclosure cadence from the same date. Adopted Attorney General rules were not final on 3 December 2026 and are not encoded. Minor-safety operations are not scored.

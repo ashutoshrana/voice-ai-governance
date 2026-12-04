@@ -8,7 +8,7 @@ for those operations. A packet is not a SIP header or native transfer request.
 
 ## Register trusted state before dispatch
 
-Install `voice-ai-governance[livekit]>=0.6.0`. This example uses one process; with separate
+Install `voice-ai-governance[livekit]>=0.7.0`. This example uses one process; with separate
 dispatch and worker processes, use the same Redis-backed state manager/storage.
 Never create an unrelated session ID in the worker and expect dispatch metadata
 to locate it. The application owns authentication and recipient authorization.

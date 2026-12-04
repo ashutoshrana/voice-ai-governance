@@ -54,11 +54,11 @@ Installer examples keep the security-qualified package floor. If that release is
 Python 3.11 or newer is required. Python 3.9 reached end of life on 31 October 2025 and Python 3.10 reached end of life on 1 October 2026. Development and tests (`[dev]`) use patched `pytest>=9.0.3`.
 
 ```bash
-pip install 'voice-ai-governance>=0.6.0'
+pip install 'voice-ai-governance>=0.7.0'
 # With Redis support:
-pip install "voice-ai-governance[redis]>=0.6.0"
+pip install "voice-ai-governance[redis]>=0.7.0"
 # With retained SDK installers:
-pip install "voice-ai-governance[all]>=0.6.0"
+pip install "voice-ai-governance[all]>=0.7.0"
 ```
 
 ### Security-qualified installers
@@ -282,7 +282,7 @@ Use the [complete registration and dispatch example](docs/LIVEKIT.md). It create
 state before dispatch, records trusted consent/BAA evidence and explains how the
 worker finds the same session. Creating an adapter alone is insufficient.
 
-Requires: `pip install "voice-ai-governance[livekit]>=0.6.0"` (installs LiveKit Agents 1.8.7+ `<2` and patched OpenTelemetry API 1.45.1+).
+Requires: `pip install "voice-ai-governance[livekit]>=0.7.0"` (installs LiveKit Agents 1.8.7+ `<2` and patched OpenTelemetry API 1.45.1+).
 
 **Migration:** `transfer()` and `on_confidence_low()` now require a keyword-only
 `recipient_identity`. Your application must authorize that participant and register
@@ -322,7 +322,7 @@ payload = adapter.build_transfer_payload(
 turns = adapter.extract_transcript(contact_id)
 ```
 
-Requires: `pip install "voice-ai-governance[amazon_connect]>=0.6.0"` (installs boto3).
+Requires: `pip install "voice-ai-governance[amazon_connect]>=0.7.0"` (installs boto3).
 
 ### CCPA Consumer Rights Enforcement
 

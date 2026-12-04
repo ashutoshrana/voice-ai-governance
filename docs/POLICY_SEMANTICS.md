@@ -5,7 +5,7 @@ certify compliance, classify legal applicability, operate telephony, or perform
 all required safeguards. Applications must apply decisions before the relevant
 action and retain appropriate evidence. See [sources](REGULATORY_SOURCES.md).
 
-## Unreleased
+## Changes in 0.7.0
 
 - SMS opt-out matching now includes FCC 26-67's seven standardized words. A
   marketing category revokes marketing messages to that phone. An informational
