@@ -178,6 +178,52 @@ def test_high_risk_override_fails_closed(evidence):
     assert "verify_human_override" in result.required_actions
 
 
+def test_article_14_names_annex_iii_date():
+    result = EUAIActVoicePolicy(is_high_risk_context=True).check({
+        "ai_identity_disclosed": True,
+    })
+    violation = next(v for v in result.violations if v.rule_id == "EUAIA-14.3-01")
+    assert "2 December 2027" in violation.description
+    assert result.audit_log["annex_iii_applies_from"] == "2027-12-02"
+
+
+def test_synthetic_marking_honors_pre_august_grace_period():
+    policy = EUAIActVoicePolicy(
+        require_ai_disclosure=False,
+        require_synthetic_output_marking=True,
+        block_on_violation=True,
+    )
+    early = policy.check({
+        "generates_synthetic_content": True,
+        "placed_on_market": "2026-01-15",
+        "checked_on": "2026-11-01",
+    })
+    assert early.passed
+    due = policy.check({
+        "generates_synthetic_content": True,
+        "placed_on_market": "2026-01-15",
+        "checked_on": "2026-12-02",
+    })
+    assert not due.passed
+    assert due.violations[0].rule_id == "EUAIA-50.2-01"
+
+
+def test_audible_synthetic_voice_disclosure():
+    policy = EUAIActVoicePolicy(
+        require_ai_disclosure=False,
+        require_audible_synthetic_disclosure=True,
+        block_on_violation=True,
+    )
+    missing = policy.check({"synthetic_or_cloned_voice": True})
+    assert not missing.passed
+    assert missing.violations[0].rule_id == "EUAIA-50.4-01"
+    attested = policy.check({
+        "synthetic_or_cloned_voice": True,
+        "audible_ai_disclosure": True,
+    })
+    assert attested.passed
+
+
 def test_high_risk_missing_override_and_explicit_opt_out():
     context = {"ai_identity_disclosed": True}
     assert not EUAIActVoicePolicy(is_high_risk_context=True).check(context).passed

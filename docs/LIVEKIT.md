@@ -89,6 +89,15 @@ oversize packets. Update dispatch producers and handle `ValueError` /
   cancellation propagate. No failure path disconnects the room. Reliable packets
   remain best-effort, not a durable delivery/receipt guarantee.
 
+## Installed-SDK qualification (2026-12-03)
+
+On Python 3.12.3, `python scripts/qualify_livekit.py` passed with livekit-agents
+1.9.1, livekit 1.2.1, and opentelemetry-api 1.45.3. `pip check` passed. Agents
+1.9.1 requires Python `>=3.10,<3.16`; this package requires 3.11+. The extra
+stays `<2`. LiveKit Agents 2.0 was not qualified. The CI job installs 1.8.7,
+1.9.1, and the latest 1.x release below 2. The same boundary limits from the
+2026-11-13 note still apply: this is not a live-room or telephony test.
+
 ## Installed-SDK qualification (2026-11-13)
 
 `python scripts/qualify_livekit.py` runs separately from pytest, whose core test

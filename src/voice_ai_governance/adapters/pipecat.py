@@ -31,24 +31,31 @@ class PipecatGovernanceAdapter:
     - Confidence-gated escalation evaluation
     - Warm transfer state synchronization
 
+    Pipecat 1.x replaced provider-specific contexts with ``LLMContext`` and
+    removed ``TranscriptProcessor``. Final user text arrives on
+    ``on_user_turn_stopped`` as ``UserTurnStoppedMessage.content``.
+    ``TranscriptionFrame.text`` still exists for a single transcript frame.
+    This helper does not import Pipecat; pass either object to
+    ``text_from_event``. Removed 0.x parameters are silently ignored by
+    Pipecat itself, so this adapter does not set them.
+
     Example:
-        from pipecat.pipeline.pipeline import Pipeline
         from pipecat.frames.frames import TranscriptionFrame
+        from pipecat.processors.aggregators.llm_context import LLMContext
 
         adapter = PipecatGovernanceAdapter(
             compliance_policies=[HIPAAVoicePolicy(), EUAIActVoicePolicy()],
             escalation_policy=ConfidenceGatedEscalationPolicy(thresholds=[...]),
             state_manager=WarmTransferStateManager(redis_client=r),
         )
+        context = LLMContext(messages=[])
+        frame = TranscriptionFrame(text="hello", user_id="caller", timestamp="t")
+        scrubbed = adapter.scrub_event_text(frame)
 
-        # Wrap your pipeline
-        @adapter.on_frame(TranscriptionFrame)
-        async def process_transcript(frame, state):
-            result = adapter.check_compliance(frame.text, state)
-            if not result.passed:
-                await adapter.initiate_warm_transfer(state.session_id, result)
-
-    Note: Requires pipecat-ai>=0.0.46 installed separately.
+    Install ``voice-ai-governance[pipecat]`` (pipecat-ai>=1.17,<2 and
+    Pillow>=13,<14). Qualified against pipecat-ai 1.17.0. Python 3.11+ is
+    required. The 1.0 migration guide also describes a 3.14 ceiling; the
+    1.17.0 package metadata does not state an upper bound.
     """
 
     def __init__(
@@ -108,6 +115,27 @@ class PipecatGovernanceAdapter:
     def scrub_transcript(self, transcript: str) -> str:
         """Scrub PII from a voice transcript before logging or transfer."""
         return self.pii_scrubber.scrub_text(transcript).scrubbed_text
+
+    def text_from_event(self, event: Any) -> Optional[str]:
+        """Read text from a TranscriptionFrame or a user-turn message.
+
+        ``TranscriptionFrame`` exposes ``text``. Pipecat 1.x turn events expose
+        ``content``, which is ``None`` for some realtime turn-stop messages.
+        """
+        text = getattr(event, "text", None)
+        if isinstance(text, str):
+            return text
+        content = getattr(event, "content", None)
+        if isinstance(content, str):
+            return content
+        return None
+
+    def scrub_event_text(self, event: Any) -> Optional[str]:
+        """Scrub transcript text carried by a Pipecat frame or turn message."""
+        text = self.text_from_event(event)
+        if text is None:
+            return None
+        return self.scrub_transcript(text)
 
     def build_transfer_context(self, session_id: str) -> Optional[Dict[str, Any]]:
         """Build Pipecat-compatible warm transfer context dictionary."""

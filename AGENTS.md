@@ -14,11 +14,11 @@
 
 | Requested PII redaction silently returns an unsanitized handoff | Shared payload construction treated an absent scrubber as permission to bypass requested redaction | Reject requested redaction without a configured scrubber in the shared sync/async builder; preserve missing-session None and require an explicit opt-out for raw payloads |
 | Release workflow uses an advisory-affected or mutable publishing action | A dependency update in one repository left equivalent release workflows unchanged | Pin every publishing workflow to the verified patched action commit and validate each workflow before release |
-| Python 3.9 CI fails before tests start | ubuntu-latest moved to Ubuntu 26.04 without Python 3.9 builds | Pin the supported Python test matrix to Ubuntu 24.04 and verify the official Python version manifest |
+| Python 3.9 CI fails before tests start | ubuntu-latest moved to Ubuntu 26.04 without Python 3.9 builds | The package floor is now Python 3.11. Do not reintroduce a 3.9 or 3.10 job. Keep the remaining matrix on Ubuntu 24.04 and verify the official Python version manifest |
 
 | The first escalation quick start fails at import in a separate project | The existing threshold class was omitted from the public package exports while the README imported it there | Export the existing class at the package root and module __all__; execute the documented example in regression coverage |
 
-| Python 3.9 development installs select an advisory-affected pytest release | Patched pytest requires Python 3.10 while the dependency-free library supports Python 3.9 | Require pytest>=9.0.3 for development, test fully on Python 3.10–3.12, and separately compile and exercise an isolated Python 3.9 base wheel without development dependencies |
+| Python 3.9 development installs select an advisory-affected pytest release | Patched pytest requires Python 3.10 while an older library line supported Python 3.9 | Require pytest>=9.0.3 for development and test on the supported 3.11+ matrix. Do not restore a Python 3.9 wheel smoke now that the floor is 3.11 |
 | Release artifact checks do not prove the downloaded bytes match the tested package | Separate upload/download steps and implicit checkout selection leave source and artifact identity unverified | Check out the event SHA without persisted credentials, validate wheel and sdist installs, retain SHA256SUMS with the run artifact, and verify hashes after round trip and before publication |
 | Release roundtrip accepts substituted files with matching version metadata | Identity checks omit exact distribution bytes | Verify the retained artifact checksum manifest after download and again before OIDC publication |
 

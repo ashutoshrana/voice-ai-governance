@@ -5,6 +5,32 @@ certify compliance, classify legal applicability, operate telephony, or perform
 all required safeguards. Applications must apply decisions before the relevant
 action and retain appropriate evidence. See [sources](REGULATORY_SOURCES.md).
 
+## Unreleased
+
+- SMS opt-out matching now includes FCC 26-67's seven standardized words. A
+  marketing category revokes marketing messages to that phone. An informational
+  category revokes only that stream, and a named subcategory does not revoke a
+  different informational subcategory. Omitting the category keeps the previous
+  full opt-out of that campaign key. Callers that do not designate an exclusive
+  method still need their own process for non-keyword revocation requests; this
+  library does not classify free-form sentences.
+- One-way campaign texts fail closed unless the disclosure says replies are
+  unavailable and an alternative is present. The ten-business-day deadline
+  counts Monday–Friday and caller-supplied holidays. It is not a federal
+  holiday calendar.
+- New A2P campaigns need http(s) privacy-policy and terms URLs unless
+  `campaign_submitted_on` is on or before 30 June 2026.
+- Colorado policies fail closed on missing in-scope attestations. A decision
+  dated before 1 January 2027 is not scored. An adverse explanation inside 30
+  calendar days is a warning; after that it fails. Attorney General rules
+  adopted on 19 November 2026 were not final on the review date and are not
+  applied.
+- EU synthetic-output checks are off unless enabled. Article 50(2) marking is
+  not required, when the caller supplies the dates, for a system placed on the
+  market before 2 August 2026 and checked before 2 December 2026. Annex III
+  high-risk obligations are dated 2 December 2027 in the Article 14 text. The
+  caller still decides whether a context is high risk.
+
 ## Changes in 0.6.0
 
 - `HIPAAVoicePolicy(require_baa_verification=True)` now requires literal
@@ -59,7 +85,9 @@ acceptance or successful transfer. Payload-building alone remains audit-only.
   jurisdiction and use case; the policy does not select the governing law.
 - `EUAIA-13.1-01` remains the AI disclosure identifier; the reference is Article
   50(1), with exceptions. `EUAIA-14.3-01` remains an oversight-check identifier,
-  not a representation that one boolean implements all of Article 14.
+  not a representation that one boolean implements all of Article 14. Annex III
+  high-risk obligations apply from 2 December 2027. `EUAIA-50.2-01` and
+  `EUAIA-50.4-01` are optional synthetic-output attestations.
 - `CPRA-121` remains the ADMT request identifier. The opt-out source is 11 CCR
   §7221, not Civil Code §1798.121 (sensitive personal information limits). This
   module detects a request and recommends pausing/routing for review; it does not

@@ -38,6 +38,9 @@ from voice_ai_governance.sms import (
     OptOutHandler,
     OmnichannelConsentStore,
     SMSComplianceResult,
+    MessageCategory,
+    ExclusiveRevocationMethod,
+    RevocationRecord,
 )
 from voice_ai_governance.compliance import (
     CompliancePolicy,
@@ -45,6 +48,10 @@ from voice_ai_governance.compliance import (
     FERPAVoicePolicy,
     EUAIActVoicePolicy,
     ComplianceViolation,
+)
+from voice_ai_governance.colorado import (
+    ColoradoADMTVoicePolicy,
+    ColoradoConversationalAIPolicy,
 )
 from voice_ai_governance.adapters.pipecat import PipecatGovernanceAdapter
 from voice_ai_governance.adapters.twilio import TwilioWarmTransferAdapter
@@ -84,6 +91,11 @@ __all__ = [
     "OptOutHandler",
     "OmnichannelConsentStore",
     "SMSComplianceResult",
+    "MessageCategory",
+    "ExclusiveRevocationMethod",
+    "RevocationRecord",
+    "ColoradoADMTVoicePolicy",
+    "ColoradoConversationalAIPolicy",
     # Adapters
     "PipecatGovernanceAdapter",
     "TwilioWarmTransferAdapter",
